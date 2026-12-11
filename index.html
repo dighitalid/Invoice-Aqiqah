@@ -292,16 +292,17 @@ const LOW=new Set(['dan','di','ke','dari','yang','atau','untuk','pada','dengan',
 const KEEP=new Set(['RT','RW','DKI','BSD','PT','CV','TNI','POLRI','WIB','WITA','WIT','BTN','KPR','II','III','IV','VI','VII','VIII','IX']);
 const EMO=/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu;
 function capWord(w,first){const u=w.toUpperCase(),l=w.toLowerCase();if(KEEP.has(u))return u;if(/^[A-Za-z]$/.test(w))return u;if(/\d/.test(w)&&w===u)return w;if(!first&&LOW.has(l))return l;return l.charAt(0).toUpperCase()+l.slice(1)}
-function titleCase(t){return t.replace(/[A-Za-z0-9]+/g,(w,i)=>capWord(w,i===0)).replace(/(\d\s)(Tsk|Pcs|Kg|Gr|Ml|Cm)\b/g,(m,a,b)=>a+b.toLowerCase())}
+function titleCase(t){return t.replace(/[A-Za-z0-9]+(?:['’][A-Za-z]+)?/g,(w,i)=>capWord(w,i===0)).replace(/(\d\s)(Tsk|Pcs|Kg|Gr|Ml|Cm)\b/g,(m,a,b)=>a+b.toLowerCase())}
 const noTrail=t=>t.replace(/[\s.,;:]+$/,'').trim();
-function tidyName(n){n=n.replace(EMO,' ').replace(/\.{2,}/g,' ').replace(/\s+/g,' ').trim();if(!n)return n;const lt=n.replace(/\b(bin|binti)\b/gi,'').replace(/[^a-z]/gi,'');if(lt&&(lt===lt.toUpperCase()||lt===lt.toLowerCase()))n=titleCase(n);return noTrail(n)}
+function tidyName(n){n=n.replace(EMO,' ').replace(/[*_]/g,'').replace(/\.{2,}/g,' ').replace(/\s+/g,' ').trim();if(!n)return n;
+n=n.replace(/[A-Za-z]+/g,w=>(w===w.toLowerCase()||(w===w.toUpperCase()&&w.length>1))?w[0].toUpperCase()+w.slice(1).toLowerCase():w);return noTrail(n)}
 function tidyProduk(p){p=p.replace(EMO,' ').replace(/[*_]/g,'').replace(/\s+/g,' ').replace(/\s*:\s*/g,': ').replace(/\s*\+\s*/g,' + ').replace(/\s*,\s*/g,', ').replace(/(\d)([A-Za-z]{2,})/g,'$1 $2').trim();return noTrail(titleCase(p))}
 function tidyAlamat(a){a=a.replace(EMO,' ').replace(/\s+/g,' ').trim();if(!a)return a;
 a=a.replace(/\b([A-Za-z]{4,})\.\s+(?=[A-Za-z])/g,(m,w)=>/^(perum|komp|kompl|jalan)$/i.test(w)?m:w+', ').replace(/\s*,\s*/g,', ');
-a=a.replace(/\b(rt|rw)(?![a-z])\s*\.?\s*(\d+)/gi,(m,k,d)=>k.toUpperCase()+' '+d).replace(/(RT \d+)\s*[\/\-,]\s*(RW \d+)/g,'$1/$2').replace(/\bRT (\d+)\s*\/\s*(\d+)\b(?!\s*\/)/g,'RT $1/RW $2');
+a=a.replace(/\b(rt|rw)(?![a-z])\s*\.?\s*(\d+)/gi,(m,k,d)=>k.toUpperCase()+' '+d).replace(/(RT \d+)\s*[\/\-,]?\s*(RW \d+)/g,'$1/$2').replace(/\bRT (\d+)\s*\/\s*(\d+)\b(?!\s*\/)/g,'RT $1/RW $2');
 a=a.replace(/\b(jl|jln)\b\.?\s*/gi,'Jl. ').replace(/\b(gg|gang)\b\.?\s*/gi,'Gg. ').replace(/\b(no|nomor)(?![a-z])\.?\s*(?=\d)/gi,'No. ').replace(/\b(kp|kmp)\b\.?\s*/gi,'Kp. ');
 a=a.replace(/\b(kec|kel|kab|ds)\b\.?\s*/gi,(m,k)=>k[0].toUpperCase()+k.slice(1).toLowerCase()+'. ').replace(/\b(al|el)\s*-\s*/gi,(m,x)=>x[0].toUpperCase()+x.slice(1).toLowerCase()+'-').replace(/\bmesjid\b/gi,'masjid');
-return noTrail(titleCase(a).replace(/\s+/g,' '))}
+return noTrail(titleCase(a).replace(/\s+/g,' ').replace(/([^,\s])\s+(Kec\.|Kel\.|Kab\.)/g,'$1, $2'))}
 const MON=['januari','februari','maret','april','mei','juni','juli','agustus','september','oktober','november','desember'];
 function tidyDate(v){v=v.replace(EMO,' ').replace(/jum'?at/gi,'jumat').replace(/\bahad\b/gi,'minggu').replace(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})\b/g,(m,d,mo,y)=>MON[+mo-1]?(+d)+' '+MON[+mo-1]+' '+y:m).replace(/\s+/g,' ').trim();
 const dm=v.match(/^(senin|selasa|rabu|kamis|jumat|sabtu|minggu)\b[\s,]*(.*)$/i);if(dm)v=dm[1]+(dm[2]?', '+dm[2]:'');return noTrail(titleCase(v))}
@@ -313,7 +314,7 @@ document.querySelectorAll('#extras .xr').forEach(r=>r.children[0].value=tidyProd
 function cleanName(n){n=n.replace(/[*_]/g,'').replace(/\b(bin|binti)\s*:\s*/ig,'$1 ').replace(/\.{2,}/g,' ').replace(/\s+/g,' ').trim();const lt=n.replace(/[^a-z]/gi,'');if(lt&&lt.replace(/[^A-Z]/g,'').length/lt.length>.8)n=n.toLowerCase().replace(/(^|[\s'-])([a-z])/g,(a,b,c)=>b+c.toUpperCase());return n}
 function parse(){const t=$('raw').value;if(!t.trim())return;
 const bm=t.match(/nabawi|multazam|bank\s*qurban/i);if(bm){const k=bm[0].toLowerCase();cur=k.startsWith('nabawi')?1:k.startsWith('multazam')?2:0;brands()}else if(/\(\s*BQ\b/i.test(t)){cur=0;brands()}
-let m=t.match(/nama\s*(?:yg|yang)?\s*(?:di\s*)?aqiqah\s*:\s*([^\n]+)/i)||t.match(/atas\s*nama\s*:?[\s*]*\n[\s*]*([^\n*]+)/i)||t.match(/atas\s*nama\s*:\s*\**\s*([^\n*]+)/i);
+let m=t.match(/nama\s*(?:yg|yang)?\s*(?:di\s*)?aqiqah\s*:\s*([^\n]+)/i)||t.match(/atas\s*nama\s*:?[\s*_]*\n[\s*_]*([^\n*_]+)/i)||t.match(/atas\s*nama\s*:[ \t]*[*_]*[ \t]*([^\n*_]+)/i);
 $('nama').value=m?cleanName(m[1]):'';
 const LN=t.split(/\r?\n/).map(x=>x.replace(/[*_]/g,'').trim());
 let pl=LN.find(x=>/^\d+\s*ekor\s*(kambing|domba|sapi|kerbau)/i.test(x))||LN.find(x=>/^(kambing|domba|sapi|kerbau|paket)/i.test(x))||(()=>{const l=LN.find(x=>/paket\s*(kambing|domba|sapi)/i.test(x)&&x.includes(':'));return l?l.split(':').slice(1).join(':').trim():''})()||LN.find(x=>/(kambing|domba|sapi|kerbau)/i.test(x)&&!/nasi/i.test(x))||'';
@@ -323,15 +324,15 @@ const af=(re)=>{const m=t.match(re);if(!m)return'';const v=(m[1]||'').replace(/[
 let al=af(/alamat\s*lengkap[^:\n]*:\**[ \t]*([^\n]*)/i);const pk=af(/patokan\**\s*:\**[ \t]*([^\n]*)/i);if(al&&pk)al=al.replace(/[.,;\s]+$/,'')+' (Patokan: '+pk+')';$('alamat').value=al;
 let ac=af(/(?:hari\s*,?\s*tanggal[^:\n]*|tanggal\s*acara|tanggal\s*pengiriman)\s*:\**[ \t]*([^\n]*)/i),jm='';const tm=ac.match(/(?:jam\s*)?(\d{1,2}[.:]\d{2})(\s*wib)?/i);if(tm){jm=tm[1]+(tm[2]?' WIB':'');ac=ac.replace(tm[0],'').replace(/[\s,\-–]+$/,'').trim()}
 if(!ac){const g=t.match(/\b(senin|selasa|rabu|kamis|jum'?at|sabtu|minggu|ahad)\b\s*,?\s*(\d{1,2}\s+(?:januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s+\d{4})/i);if(g)ac=g[1]+' '+g[2]}
-if(!jm){const jx=t.match(/jam\s*(?:berangkat|kirim|pengiriman|sampai|tiba)?\s*[:\-]?\s*(\d{1,2}[.:]\d{2})/i);if(jx)jm=jx[1]}
+if(!jm){const jx=t.match(/(?:otw|berangkat|dikirim|kirim|pengiriman)\s*(?:jam)?\s*[:\-]?\s*(\d{1,2}[.:]\d{2})/i)||t.match(/jam\s*(?:berangkat|kirim|pengiriman|otw)\s*[:\-]?\s*(\d{1,2}[.:]\d{2})/i)||t.match(/jam\s*[:\-]?\s*(\d{1,2}[.:]\d{2})/i);if(jx)jm=jx[1]}
 $('acara').value=ac;$('jam').value=jm;
 const gt=num(money(t,'(?:Total\\s*(?:Keseluruhan|Harga)|Total\\s*[:：])'));
 const dsk=(()=>{const q=t.match(/diskon\s*:?\s*-\s*(?:Rp\.?)?\s*(\d[\d.,]*)/i);return q?num(q[1]):0})();
 let dk='';const dq=t.match(/diskon[^\d\n]{0,12}?([\d.,]+)\s*(\/\s*[A-Za-z]+)?/i);if(dq){let n=dq[1].replace(/[.,]+$/,'');if(/^\d{1,3}\.00$/.test(n))n=n.replace('.00','.000');dk='Rp '+fmtV(n)+(dq[2]?'/'+dq[2].replace(/[\/\s]/g,'').replace(/^./,c=>c.toUpperCase()):'')}
 $('diskon').value=dk;
 $('lauk').value=money(t,'Lauk\\s*Tambahan\\s*:');$('kertas').value=money(t,'Kertas\\s*Ucapan\\s*Foto\\s*:');
-let nv=money(t,'Nasi Box\\s*:');const nmm=t.match(/Nasi Box\s*:\s*([^\n]*)/i);if(nmm&&/box|pcs|porsi/i.test(nmm[1])&&!/rp|rb|ribu|jt|juta/i.test(nmm[1]))nv='';$('nasi').value=nv;
-const om=t.match(/Ongkir\s*[:：]?[\s*]*(?:Rp\.?)?\s*(\d[\d.]*)\s*(rb|ribu|k)?(?![a-z])/i);let og='';if(om){let n=num(om[1]);if(om[2])n*=1000;og=String(n)}else if(/free\s*ongkir|ongkir\s*[:：]?\s*(free|gratis)/i.test(t))og='0';$('ongkir').value=og;
+let nv='';for(const l of LN){const mm=l.match(/nasi\s*(?:putih\s*)?box\s*:\s*(.*)$/i);if(!mm)continue;if(/box|pcs|porsi/i.test(mm[1])&&!/rp|rb|ribu|jt|juta/i.test(mm[1]))continue;const k=money(l,'nasi\\s*(?:putih\\s*)?box\\s*:');if(k){nv=k;break}}$('nasi').value=nv;
+let og='';for(const l of LN){if(!/ongkir/i.test(l)||/^\W*ongkir\s*(?:asal|asli)/i.test(l))continue;const om=l.match(/ongkir\s*[:：]?\s*(?:Rp\.?)?\s*(\d[\d.]*)\s*(rb|ribu|k)?(?![a-z])/i);if(om){let n=num(om[1]);if(om[2])n*=1000;og=String(n);break}}if(og===''&&/free\s*ongkir|ongkir\s*[:：]?\s*(free|gratis)/i.test(t))og='0';$('ongkir').value=og;
 const dpv=money(t,'\\bDP\\s*:'),sp=num(money(t,'Sisa\\s*pelunasan',1));$('dp').value=dpv;
 let net=gt?gt-dsk:0;if(sp&&num(dpv))net=sp+num(dpv);
 $('base').value=net?String(Math.max(0,net-num($('nasi').value)-num($('ongkir').value)-num($('lauk').value)-num($('kertas').value))):'';
